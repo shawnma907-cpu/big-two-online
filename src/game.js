@@ -149,12 +149,15 @@ function compareHandsByLowest(a,b,mode) {
   return aa.length-bb.length;
 }
 
-function createGame(room, mode, rng = Math.random) {
+function createGame(room, mode, rng = Math.random, starterId = null) {
   const deck = shuffle(makeDeck(mode), rng);
   const count = mode === 13 ? 13 : 9;
   const players = room.players.map((p, i) => ({ id: p.id, name: p.name, hand: sortCards(deck.slice(i*count,(i+1)*count),mode), hasPlayed: false, connected: p.connected !== false }));
-  const starter = players.find(p => p.hand.some(c => c.rank === '3' && c.suit === 'D'));
-  return { mode, players, turn: starter.id, trick: null, passes: 0, lastPlayer: null, openingPending: true, finished: false, result: null, history: [] };
+  const diamondThreeHolder = players.find(p => p.hand.some(c => c.rank === '3' && c.suit === 'D'));
+  const starter = starterId ? players.find(p => p.id === starterId) : diamondThreeHolder;
+  if (!starter) throw new Error('无法确定本局首出玩家');
+  // 只有房间的第一盘必须由方块3开局；之后由上一盘大赢家先出，不再要求带方块3。
+  return { mode, players, turn: starter.id, trick: null, passes: 0, lastPlayer: null, openingPending: !starterId, finished: false, result: null, history: [] };
 }
 function playTurn(game, playerId, cardIds) {
   if (game.finished) throw new Error('本局已经结束');
