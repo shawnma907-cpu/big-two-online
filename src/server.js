@@ -23,7 +23,7 @@ function roomCode() {
 function emitRoom(room) {
   for (const p of room.players) {
     const socket = io.sockets.sockets.get(p.socketId);
-    if (socket) socket.emit('state', { roomCode: room.code, game: room.game ? publicGame(room.game,p.id) : null, players: room.players.map(x=>({id:x.id,name:x.name,connected:x.connected})), mode:room.mode, started:!!room.game });
+    if (socket) socket.emit('state', { roomCode: room.code, game: room.game ? publicGame(room.game,p.id) : null, players: room.players.map(x=>({id:x.id,name:x.name,connected:x.connected,score:room.scores?.[x.id]||0})), mode:room.mode, started:!!room.game });
   }
 }
 function error(socket, message) { socket.emit('notice', {type:'error',message}); }
@@ -40,7 +40,7 @@ io.on('connection', socket => {
     mode=Number(mode);
     if (![9,13].includes(mode)) return error(socket,'请选择9张或13张模式');
     const code=roomCode(), id=crypto.randomUUID();
-    const room={code,mode,players:[{id,name,socketId:socket.id,connected:true}],game:null,previousBigWinnerId:null};
+    const room={code,mode,players:[{id,name,socketId:socket.id,connected:true}],game:null,previousBigWinnerId:null,scores:{[id]:0},settledGame:null};
     rooms.set(code,room); socketToPlayer.set(socket.id,{roomCode:code,playerId:id});
     socket.emit('joined',{roomCode:code,playerId:id}); emitRoom(room);
   });
@@ -51,7 +51,7 @@ io.on('connection', socket => {
     if(room.game) return error(socket,'游戏已经开始，暂时不能加入');
     if(room.players.length>=4) return error(socket,'房间已满');
     name=String(name||'玩家').trim().slice(0,16)||'玩家';
-    const id=crypto.randomUUID(); room.players.push({id,name,socketId:socket.id,connected:true});
+    const id=crypto.randomUUID(); room.players.push({id,name,socketId:socket.id,connected:true}); room.scores[id]=0;
     socketToPlayer.set(socket.id,{roomCode:code,playerId:id});
     socket.emit('joined',{roomCode:code,playerId:id}); emitRoom(room);
   });
@@ -64,7 +64,7 @@ io.on('connection', socket => {
   });
   socket.on('play', ({cards}) => {
     const ref=findPlayer(socket); if(!ref) return error(socket,'请先加入房间');
-    try { if(!ref.room.game) throw new Error('游戏尚未开始'); playTurn(ref.room.game,ref.player.id,cards||[]); if(ref.room.game.finished && ref.room.game.result) ref.room.previousBigWinnerId=ref.room.game.result.bigWinner; emitRoom(ref.room); }
+    try { if(!ref.room.game) throw new Error('游戏尚未开始'); playTurn(ref.room.game,ref.player.id,cards||[]); if(ref.room.game.finished && ref.room.game.result && ref.room.settledGame!==ref.room.game) { const result=ref.room.game.result; ref.room.previousBigWinnerId=result.bigWinner; for (const [id,delta] of Object.entries(result.deltas)) ref.room.scores[id]=(ref.room.scores[id]||0)+delta; ref.room.settledGame=ref.room.game; } emitRoom(ref.room); }
     catch(e){ error(socket,e.message); }
   });
   socket.on('pass', () => {
