@@ -37,7 +37,7 @@ function straightHigh(cards, mode) {
   // A-2-3-4-5 is the special low straight in both modes.
   const ranks = rankOrder(mode);
   const lowAce = ['A','2','3','4','5'];
-  if (lowAce.every(r => ranks.includes(r)) && lowAce.every(r => cards.some(c => c.rank === r))) return rankValue('5', mode);
+  if (lowAce.every(r => ranks.includes(r)) && lowAce.every(r => cards.some(c => c.rank === r))) return rankValue('2', mode);
   if (vals.every((v, i) => i === 0 || v === vals[i-1] + 1)) return vals[4];
   return null;
 }
@@ -58,14 +58,14 @@ function classify(cards, mode) {
   if (cards.length !== 5) return null;
   const flush = cards.every(c => c.suit === cards[0].suit);
   const high = straightHigh(cards, mode);
-  if (flush && high !== null) return { type: 'straightFlush', length: 5, key: [high, SUIT_VALUE[cards[0].suit]] };
+  if (flush && high !== null) {\n    const top = cards.reduce((best, c) => compareCards(c, best, mode) > 0 ? c : best);\n    return { type: 'straightFlush', length: 5, key: [high, SUIT_VALUE[top.suit]] };\n  }
   if (groups[0][1] === 4) return { type: 'fourKind', length: 5, key: [rankValue(groups[0][0], mode), rankValue(groups[1][0], mode)] };
   if (groups[0][1] === 3 && groups[1][1] === 2) return { type: 'fullHouse', length: 5, key: [rankValue(groups[0][0], mode), rankValue(groups[1][0], mode)] };
   if (flush) {
     const descending = sortCards(cards, mode).reverse();
     return { type: 'flush', length: 5, key: [SUIT_VALUE[cards[0].suit], ...descending.map(c => rankValue(c.rank, mode)), ...descending.map(c => SUIT_VALUE[c.suit])] };
   }
-  if (high !== null) return { type: 'straight', length: 5, key: [high] };
+  if (high !== null) {\n    const top = cards.reduce((best, c) => compareCards(c, best, mode) > 0 ? c : best);\n    return { type: 'straight', length: 5, key: [high, SUIT_VALUE[top.suit]] };\n  }
   return null;
 }
 const FIVE_ORDER = { straight: 1, flush: 2, fullHouse: 3, fourKind: 4, straightFlush: 5 };
