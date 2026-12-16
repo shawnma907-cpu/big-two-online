@@ -49,3 +49,23 @@ test('three-to-one when all remaining players have one card',()=>{
   const players=[{id:'A',hand:[]},{id:'B',hand:c('2C')},{id:'C',hand:c('3D')},{id:'D',hand:c('4D')}];
   const r=g.settleGame(players,13);assert.equal(r.type,'threeToOne');assert.equal(r.deltas.A,2);
 });
+
+
+test('first round starts with the holder of diamond three',()=>{
+  const room={players:[
+    {id:'A',name:'A'},{id:'B',name:'B'},{id:'C',name:'C'},{id:'D',name:'D'}
+  ]};
+  const game=g.createGame(room,13,()=>0.25);
+  const holder=game.players.find(p=>p.hand.some(card=>card.rank==='3'&&card.suit==='D'));
+  assert.equal(game.turn,holder.id);
+  assert.equal(game.openingPending,true);
+});
+
+test('later round can start with previous big winner without requiring diamond three',()=>{
+  const room={players:[
+    {id:'A',name:'A'},{id:'B',name:'B'},{id:'C',name:'C'},{id:'D',name:'D'}
+  ]};
+  const game=g.createGame(room,13,()=>0.25,'C');
+  assert.equal(game.turn,'C');
+  assert.equal(game.openingPending,false);
+});
