@@ -40,7 +40,7 @@ io.on('connection', socket => {
     mode=Number(mode);
     if (![9,13].includes(mode)) return error(socket,'请选择9张或13张模式');
     const code=roomCode(), id=crypto.randomUUID();
-    const room={code,mode,players:[{id,name,socketId:socket.id,connected:true}],game:null};
+    const room={code,mode,players:[{id,name,socketId:socket.id,connected:true}],game:null,previousBigWinnerId:null};
     rooms.set(code,room); socketToPlayer.set(socket.id,{roomCode:code,playerId:id});
     socket.emit('joined',{roomCode:code,playerId:id}); emitRoom(room);
   });
@@ -60,11 +60,11 @@ io.on('connection', socket => {
     const {room}=ref;
     if(room.players.length!==4) return error(socket,'需要4位玩家全部到齐才能开始');
     if(room.game && !room.game.finished) return error(socket,'本局尚未结束');
-    room.game=createGame(room,room.mode); emitRoom(room);
+    room.game=createGame(room,room.mode,Math.random,room.previousBigWinnerId); emitRoom(room);
   });
   socket.on('play', ({cards}) => {
     const ref=findPlayer(socket); if(!ref) return error(socket,'请先加入房间');
-    try { if(!ref.room.game) throw new Error('游戏尚未开始'); playTurn(ref.room.game,ref.player.id,cards||[]); emitRoom(ref.room); }
+    try { if(!ref.room.game) throw new Error('游戏尚未开始'); playTurn(ref.room.game,ref.player.id,cards||[]); if(ref.room.game.finished && ref.room.game.result) ref.room.previousBigWinnerId=ref.room.game.result.bigWinner; emitRoom(ref.room); }
     catch(e){ error(socket,e.message); }
   });
   socket.on('pass', () => {
