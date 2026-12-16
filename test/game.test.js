@@ -69,3 +69,32 @@ test('later round can start with previous big winner without requiring diamond t
   assert.equal(game.turn,'C');
   assert.equal(game.openingPending,false);
 });
+
+
+test('A2345 is higher than 34567 and ordinary equal straights compare the top card suit',()=>{
+  const a2345=c('AD 2C 3H 4S 5D');
+  const low=c('3D 4C 5H 6S 7D');
+  assert.equal(g.comparePlays(a2345,low,13),true);
+  const club=c('2D 3C 4H 5S 6C');
+  const spade=c('2D 3C 4H 5S 6S');
+  assert.equal(g.comparePlays(spade,club,13),true);
+});
+
+test('same-rank straight flushes compare by suit',()=>{
+  const hearts=c('3H 4H 5H 6H 7H');
+  const spades=c('3S 4S 5S 6S 7S');
+  assert.equal(g.classify(hearts,13).type,'straightFlush');
+  assert.equal(g.comparePlays(spades,hearts,13),true);
+});
+
+test('when next player has one card, a single-card play must be the largest card in hand',()=>{
+  const room={players:[{id:'A',name:'A'},{id:'B',name:'B'},{id:'C',name:'C'},{id:'D',name:'D'}]};
+  const game=g.createGame(room,13,()=>0.25);
+  const current=game.players.find(p=>p.id===game.turn);
+  const next=game.players[(game.players.findIndex(p=>p.id===game.turn)+1)%4];
+  next.hand=[g.parseCard('3D')];
+  const largest=current.hand.reduce((best,c)=>g.comparePlays([c],[best],13)?c:best);
+  const smaller=current.hand.find(c=>g.comparePlays([largest],[c],13));
+  assert.ok(smaller);
+  assert.throws(()=>g.playTurn(game,current.id,[g.cardId(smaller)]),/必须出手上最大的单张牌/);
+});
