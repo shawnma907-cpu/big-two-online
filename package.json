@@ -1,0 +1,10 @@
+{
+  "name": "custom-big-two-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Four-player online Big Two using the user's custom 9-card and 13-card rules",
+  "main": "src/server.js",
+  "scripts": {"start": "node src/server.js", "test": "node --test"},
+  "dependencies": {"express": "^4.21.2", "socket.io": "^4.8.1"},
+  "engines": {"node": ">=18"}
+}
